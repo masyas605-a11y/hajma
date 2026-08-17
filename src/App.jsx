@@ -67,22 +67,23 @@ function uid() {
 
 async function loadKey(key, fallback) {
   try {
-    const res = await window.storage.get(key, true);
-    return JSON.parse(res.value);
+    const res = await fetch(`/api/state/${key}`);
+    if (!res.ok) throw new Error("load failed");
+    const data = await res.json();
+    return data.value === null || data.value === undefined ? fallback : data.value;
   } catch (e) {
-    try {
-      await window.storage.set(key, JSON.stringify(fallback), true);
-    } catch (e2) {
-      /* best effort */
-    }
     return fallback;
   }
 }
 
 async function saveKey(key, value) {
   try {
-    const res = await window.storage.set(key, JSON.stringify(value), true);
-    return !!res;
+    const res = await fetch(`/api/state/${key}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ value }),
+    });
+    return res.ok;
   } catch (e) {
     return false;
   }
